@@ -298,3 +298,27 @@ Code added in this step:
 - `downloader/__init__.py` exports the download helpers.
 
 Destination path generation is intentionally handled in the next step so this step stays focused on streaming and measurement.
+
+## Step 11: Deterministic Hash-Based Storage Paths
+
+Store downloaded pages using deterministic paths derived from the normalized URL.
+
+URLs are not safe or convenient as filenames. They can be long, contain reserved filesystem characters, include query strings, and produce path collisions when different URLs share the same final segment.
+
+Storage layout:
+
+```text
+downloads/
+  example.com/
+    3b15f98522c9f3a4f8c4d92f8f9d4a10.html
+```
+
+The domain directory keeps output inspectable by source website. The filename is a SHA-256 hash of the normalized URL, truncated to 32 hex characters by default. This gives stable paths across runs without leaking problematic URL characters into the filesystem.
+
+The full normalized URL is used as the hash input so pages that differ by meaningful path or query string map to different files.
+
+Code added in this step:
+
+- `downloader/storage.py` defines `storage_path_for_url()`.
+- `DownloaderConfig.output_dir` defaults to `downloads`.
+- `downloader/__init__.py` exports `storage_path_for_url()`.

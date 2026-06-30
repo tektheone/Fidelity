@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -14,6 +15,7 @@ class DownloaderConfig:
     queue_max_size: int = 100_000
     duration_seconds: float = 60.0
     download_chunk_size_bytes: int = 64 * 1024
+    output_dir: Path = Path("downloads")
     user_agent: str = "HighThroughputHtmlDownloader/0.1"
 
     @property
