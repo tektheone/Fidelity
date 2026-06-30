@@ -1,6 +1,8 @@
 import asyncio
 from collections.abc import Iterable
 
+from .urls import normalize_url
+
 
 class UrlFrontier:
     """Bounded async queue for URLs waiting to be downloaded."""
@@ -24,12 +26,16 @@ class UrlFrontier:
                 accepted_count += 1
         return accepted_count
 
-    async def enqueue(self, url: str) -> bool:
-        if url in self._seen_urls:
+    async def enqueue(self, url: str, base_url: str | None = None) -> bool:
+        normalized_url = normalize_url(url, base_url)
+        if normalized_url is None:
             return False
 
-        self._seen_urls.add(url)
-        await self._queue.put(url)
+        if normalized_url in self._seen_urls:
+            return False
+
+        self._seen_urls.add(normalized_url)
+        await self._queue.put(normalized_url)
         return True
 
     async def dequeue(self, timeout_seconds: float = 0.25) -> str | None:

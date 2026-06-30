@@ -122,3 +122,28 @@ Code added in this step:
 - `UrlFrontier.enqueue()` returns `True` when a URL is accepted and `False` when it was already seen.
 - `UrlFrontier.seed()` returns the number of accepted seed URLs.
 - `UrlFrontier.seen_count` exposes the total number of unique URLs accepted by the frontier.
+
+## Step 5: URL Normalization
+
+Normalize URLs before deduplication.
+
+The same web page can appear as several different URL strings. Without normalization, the frontier may treat equivalent URLs as separate pages and waste downloads on duplicates.
+
+Normalization rules:
+
+- Resolve relative URLs against the source page URL.
+- Reject non-HTTP and non-HTTPS schemes.
+- Remove URL fragments.
+- Lowercase scheme and hostname.
+- Remove default ports such as `:80` for HTTP and `:443` for HTTPS.
+- Ensure an empty path becomes `/`.
+- Remove common tracking query parameters such as `utm_*`, `fbclid`, and `gclid`.
+
+This happens before the `seen_urls` check, so deduplication operates on normalized URL keys.
+
+Code added in this step:
+
+- `downloader/urls.py` defines `normalize_url()`.
+- `UrlFrontier.enqueue()` accepts an optional `base_url` for relative link resolution.
+- Invalid URLs are rejected before they enter the queue.
+- The queue now stores normalized URLs only.
