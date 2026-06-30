@@ -13,3 +13,7 @@ class DownloaderConfig:
     dns_cache_ttl_seconds: int = 300
     queue_max_size: int = 100_000
     user_agent: str = "HighThroughputHtmlDownloader/0.1"
+
+    @property
+    def worker_count(self) -> int:
+        return self.global_concurrency

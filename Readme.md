@@ -198,3 +198,35 @@ Code added in this step:
 - `ConcurrencyLimiter.acquire(url)` is an async context manager that acquires the global semaphore and the URL domain's semaphore.
 - Invalid URLs without hostnames are rejected with `ValueError`.
 - `downloader/__init__.py` exports `ConcurrencyLimiter`.
+
+## Step 8: Async Worker Lifecycle
+
+Run many lightweight async workers that repeatedly pull URLs from the frontier and process them under concurrency limits.
+
+Each worker follows this lifecycle:
+
+1. Dequeue a normalized URL from the frontier.
+2. Acquire the global concurrency semaphore.
+3. Acquire the URL domain's semaphore.
+4. Process the URL.
+5. Count success or failure.
+6. Mark the frontier task complete.
+7. Repeat until the shared stop event is set.
+
+The worker accepts a `process_url` coroutine instead of embedding download logic directly. This keeps scheduling separate from downloading, so later steps can add streaming, storage, link extraction, and metrics without changing the worker loop.
+
+Failures are counted and isolated to the current URL. One failed page should not stop the downloader or cancel other active workers.
+
+The worker count defaults to the global concurrency value:
+
+```text
+worker_count = global_concurrency
+```
+
+Code added in this step:
+
+- `downloader/worker.py` defines `run_worker()`.
+- `downloader/worker.py` defines `create_worker_tasks()` for launching a worker pool.
+- `WorkerStats` tracks per-worker processed and failed URL counts.
+- `DownloaderConfig.worker_count` defaults worker count to global concurrency.
+- `downloader/__init__.py` exports the worker helpers.
