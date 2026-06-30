@@ -1,6 +1,7 @@
 import asyncio
 from collections.abc import Iterable
 
+from .html_filter import is_likely_html_url
 from .urls import normalize_url
 
 
@@ -29,6 +30,9 @@ class UrlFrontier:
     async def enqueue(self, url: str, base_url: str | None = None) -> bool:
         normalized_url = normalize_url(url, base_url)
         if normalized_url is None:
+            return False
+
+        if not is_likely_html_url(normalized_url):
             return False
 
         if normalized_url in self._seen_urls:

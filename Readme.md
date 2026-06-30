@@ -147,3 +147,30 @@ Code added in this step:
 - `UrlFrontier.enqueue()` accepts an optional `base_url` for relative link resolution.
 - Invalid URLs are rejected before they enter the queue.
 - The queue now stores normalized URLs only.
+
+## Step 6: HTML-Only Filtering
+
+Filter non-HTML resources before and after HTTP requests.
+
+The downloader should spend the time window on HTML pages, not page assets. Images, videos, CSS, JavaScript, fonts, PDFs, archives, and data files consume bandwidth and worker capacity without increasing the completed HTML page count.
+
+Filtering happens in two stages:
+
+- Before request: reject URLs with obvious non-HTML file extensions.
+- After response headers: accept only HTML content types.
+
+Accepted response content types:
+
+```text
+text/html
+application/xhtml+xml
+```
+
+Rejected pre-request extensions include images, videos, stylesheets, scripts, fonts, archives, PDFs, office files, and common feed/data files.
+
+Code added in this step:
+
+- `downloader/html_filter.py` defines `is_likely_html_url()` for pre-request URL filtering.
+- `downloader/html_filter.py` defines `is_html_content_type()` for response header validation.
+- `UrlFrontier.enqueue()` rejects obvious non-HTML asset URLs before they enter the queue.
+- `downloader/__init__.py` exports the filtering helpers.
