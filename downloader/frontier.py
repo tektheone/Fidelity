@@ -7,17 +7,30 @@ class UrlFrontier:
 
     def __init__(self, max_size: int) -> None:
         self._queue: asyncio.Queue[str] = asyncio.Queue(maxsize=max_size)
+        self._seen_urls: set[str] = set()
 
     @property
     def size(self) -> int:
         return self._queue.qsize()
 
-    async def seed(self, urls: Iterable[str]) -> None:
-        for url in urls:
-            await self.enqueue(url)
+    @property
+    def seen_count(self) -> int:
+        return len(self._seen_urls)
 
-    async def enqueue(self, url: str) -> None:
+    async def seed(self, urls: Iterable[str]) -> int:
+        accepted_count = 0
+        for url in urls:
+            if await self.enqueue(url):
+                accepted_count += 1
+        return accepted_count
+
+    async def enqueue(self, url: str) -> bool:
+        if url in self._seen_urls:
+            return False
+
+        self._seen_urls.add(url)
         await self._queue.put(url)
+        return True
 
     async def dequeue(self, timeout_seconds: float = 0.25) -> str | None:
         try:

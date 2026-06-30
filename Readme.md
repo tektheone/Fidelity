@@ -95,4 +95,30 @@ Code added in this step:
 - `UrlFrontier.seed()` loads initial domain seed URLs.
 - `UrlFrontier.enqueue()` and `UrlFrontier.dequeue()` provide async worker-facing queue operations.
 
-URL normalization and deduplication are intentionally handled in later steps so each technical decision remains isolated.
+URL normalization is intentionally handled in a later step so each technical decision remains isolated.
+
+## Step 4: URL Deduplication
+
+Deduplicate URLs before adding them to the frontier.
+
+Every unique web page should be downloaded only once. The downloader therefore tracks a shared `seen_urls` set inside the URL frontier. A URL is marked as seen before it is queued, not after it is downloaded.
+
+This matters for throughput. If multiple pages link to the same target, duplicate queue entries waste worker capacity and reduce the number of unique pages downloaded in the time window.
+
+The check-and-add operation is kept together:
+
+```python
+if url in seen_urls:
+    return False
+seen_urls.add(url)
+await queue.put(url)
+```
+
+In a single-process async design, this is safe because there is no `await` between checking the set and adding to it. That prevents two async workers from accepting the same URL during link discovery.
+
+Code added in this step:
+
+- `UrlFrontier` now owns a `_seen_urls` set.
+- `UrlFrontier.enqueue()` returns `True` when a URL is accepted and `False` when it was already seen.
+- `UrlFrontier.seed()` returns the number of accepted seed URLs.
+- `UrlFrontier.seen_count` exposes the total number of unique URLs accepted by the frontier.
