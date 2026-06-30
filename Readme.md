@@ -174,3 +174,27 @@ Code added in this step:
 - `downloader/html_filter.py` defines `is_html_content_type()` for response header validation.
 - `UrlFrontier.enqueue()` rejects obvious non-HTML asset URLs before they enter the queue.
 - `downloader/__init__.py` exports the filtering helpers.
+
+## Step 7: Global And Per-Domain Concurrency Controls
+
+Use both a global concurrency limit and a per-domain concurrency limit.
+
+The downloader should keep many requests active, but it should not let one domain consume all capacity. With 4 configured domains and equal page-size assumptions, the useful default is to divide total concurrency evenly across domains.
+
+Initial defaults:
+
+```text
+global_concurrency = 300
+per_domain_concurrency = 75
+```
+
+The global limit protects the local machine from too many simultaneous active downloads. The per-domain limit keeps scheduling fair across the 4 domains and avoids accidentally overloading one website while the others sit idle.
+
+This is separate from the HTTP connector limits. Connector limits control open sockets; application-level semaphores control when workers are allowed to begin download work.
+
+Code added in this step:
+
+- `downloader/concurrency.py` defines `ConcurrencyLimiter`.
+- `ConcurrencyLimiter.acquire(url)` is an async context manager that acquires the global semaphore and the URL domain's semaphore.
+- Invalid URLs without hostnames are rejected with `ValueError`.
+- `downloader/__init__.py` exports `ConcurrencyLimiter`.
