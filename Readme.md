@@ -438,3 +438,34 @@ Code added in this step:
 - `downloader/app.py` defines `run_downloader_with_session()` for testable orchestration.
 - `DownloaderRunResult` returns downloads, failures, worker run stats, and summary metrics.
 - `downloader/__init__.py` exports the application assembly helpers.
+
+## Step 15: Link Extraction And Discovery
+
+Extract links from downloaded HTML pages and enqueue newly discovered HTML page URLs.
+
+Seed URLs are only the starting point. To maximize downloads during the time window, each completed HTML page should feed the frontier with more candidate pages. The downloader extracts only anchor links:
+
+```html
+<a href="...">
+```
+
+It intentionally ignores subresource tags such as images, scripts, stylesheets, videos, and sources because those do not represent HTML pages to download.
+
+Discovery rules:
+
+- Parse completed HTML files after successful download.
+- Extract only anchor `href` values.
+- Resolve relative links against the downloaded page URL.
+- Normalize, filter, and deduplicate through `UrlFrontier.enqueue()`.
+- Restrict discovered URLs to the domains present in the seed URLs.
+
+The domain restriction keeps the downloader focused on the 4 configured websites and prevents an external link from pulling capacity away from the target domains.
+
+Code added in this step:
+
+- `downloader/links.py` defines `extract_anchor_links()`.
+- `UrlFrontier` supports optional `allowed_domains`.
+- `run_downloader_with_session()` derives allowed domains from seed URLs.
+- Successful downloads are parsed for anchor links and accepted links are added back to the frontier.
+- `DownloaderRunResult.discovered_url_count` reports how many discovered links were accepted.
+- `downloader/__init__.py` exports `extract_anchor_links()`.

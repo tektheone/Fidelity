@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Iterable
+from urllib.parse import urlsplit
 
 from .html_filter import is_likely_html_url
 from .urls import normalize_url
@@ -8,9 +9,18 @@ from .urls import normalize_url
 class UrlFrontier:
     """Bounded async queue for URLs waiting to be downloaded."""
 
-    def __init__(self, max_size: int) -> None:
+    def __init__(
+        self,
+        max_size: int,
+        allowed_domains: Iterable[str] | None = None,
+    ) -> None:
         self._queue: asyncio.Queue[str] = asyncio.Queue(maxsize=max_size)
         self._seen_urls: set[str] = set()
+        self._allowed_domains = (
+            {domain.lower() for domain in allowed_domains}
+            if allowed_domains is not None
+            else None
+        )
 
     @property
     def size(self) -> int:
@@ -35,6 +45,9 @@ class UrlFrontier:
         if not is_likely_html_url(normalized_url):
             return False
 
+        if not self._is_allowed_domain(normalized_url):
+            return False
+
         if normalized_url in self._seen_urls:
             return False
 
@@ -53,3 +66,10 @@ class UrlFrontier:
 
     def task_done(self) -> None:
         self._queue.task_done()
+
+    def _is_allowed_domain(self, url: str) -> bool:
+        if self._allowed_domains is None:
+            return True
+
+        hostname = urlsplit(url).hostname
+        return hostname is not None and hostname.lower() in self._allowed_domains

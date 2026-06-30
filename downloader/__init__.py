@@ -11,6 +11,7 @@ from .download import (
 from .failure import DownloadFailure, RetryPolicy
 from .frontier import UrlFrontier
 from .html_filter import is_html_content_type, is_likely_html_url
+from .links import extract_anchor_links
 from .reporting import (
     DownloadSummary,
     format_download_result,
@@ -36,6 +37,7 @@ __all__ = [
     "create_worker_tasks",
     "download_html_page",
     "download_html_page_with_policy",
+    "extract_anchor_links",
     "format_download_result",
     "format_download_summary",
     "is_html_content_type",
