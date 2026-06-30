@@ -363,3 +363,41 @@ Code added in this step:
 - `format_download_result()` formats one page's required report fields.
 - `format_download_summary()` formats final run metrics.
 - `downloader/__init__.py` exports the reporting helpers.
+
+## Step 13: Failure And Timeout Policy
+
+Failures should be recorded and skipped without stopping the downloader.
+
+Expected failures include:
+
+- request timeout
+- connection reset
+- DNS or socket failure
+- HTTP non-2xx response
+- non-HTML response
+- invalid or unreachable URL
+- file write failure
+
+The default retry policy is intentionally aggressive for throughput:
+
+```text
+max_retries = 0
+```
+
+Retrying every failed page can reduce the number of unique pages attempted within the configured time window. A retry can be enabled later for transient network failures, but the default should favor moving to new unique URLs quickly.
+
+Timeout values are already part of the HTTP client configuration:
+
+```text
+connect_timeout_seconds = 3
+read_timeout_seconds = 10
+total_request_timeout_seconds = 15
+```
+
+Code added in this step:
+
+- `downloader/failure.py` defines `RetryPolicy`.
+- `downloader/failure.py` defines `DownloadFailure`.
+- `DownloaderConfig.max_retries` defaults to `0`.
+- `download_html_page_with_policy()` wraps streaming download attempts and returns either `DownloadResult` or `DownloadFailure`.
+- `downloader/__init__.py` exports failure and retry helpers.

@@ -2,7 +2,12 @@
 
 from .concurrency import ConcurrencyLimiter
 from .config import DownloaderConfig
-from .download import DownloadResult, download_html_page
+from .download import (
+    DownloadResult,
+    download_html_page,
+    download_html_page_with_policy,
+)
+from .failure import DownloadFailure, RetryPolicy
 from .frontier import UrlFrontier
 from .html_filter import is_html_content_type, is_likely_html_url
 from .reporting import (
@@ -18,14 +23,17 @@ from .worker import WorkerStats, create_worker_tasks, run_worker
 
 __all__ = [
     "ConcurrencyLimiter",
+    "DownloadFailure",
     "DownloadResult",
     "DownloadSummary",
     "DownloaderConfig",
+    "RetryPolicy",
     "RunStats",
     "UrlFrontier",
     "WorkerStats",
     "create_worker_tasks",
     "download_html_page",
+    "download_html_page_with_policy",
     "format_download_result",
     "format_download_summary",
     "is_html_content_type",

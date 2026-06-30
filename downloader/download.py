@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .failure import DownloadFailure, RetryPolicy
 from .html_filter import is_html_content_type
 
 
@@ -61,3 +62,63 @@ async def download_html_page(
         size_bytes=size_bytes,
         elapsed_seconds=elapsed_seconds,
     )
+
+
+async def download_html_page_with_policy(
+    session: Any,
+    url: str,
+    destination_path: Path,
+    chunk_size_bytes: int = 64 * 1024,
+    retry_policy: RetryPolicy | None = None,
+) -> DownloadResult | DownloadFailure:
+    policy = retry_policy or RetryPolicy()
+    last_failure: DownloadFailure | None = None
+
+    for attempt in range(1, policy.max_attempts + 1):
+        try:
+            result = await download_html_page(
+                session=session,
+                url=url,
+                destination_path=destination_path,
+                chunk_size_bytes=chunk_size_bytes,
+            )
+        except TimeoutError as exc:
+            last_failure = DownloadFailure(
+                url=url,
+                attempts=attempt,
+                reason="timeout",
+                message=str(exc),
+            )
+        except OSError as exc:
+            last_failure = DownloadFailure(
+                url=url,
+                attempts=attempt,
+                reason="connection_error",
+                message=str(exc),
+            )
+        except Exception as exc:
+            last_failure = DownloadFailure(
+                url=url,
+                attempts=attempt,
+                reason="download_error",
+                message=str(exc),
+            )
+        else:
+            if result is not None:
+                return result
+
+            last_failure = DownloadFailure(
+                url=url,
+                attempts=attempt,
+                reason="not_downloaded",
+                message="response was not successful HTML",
+            )
+
+    if last_failure is None:
+        return DownloadFailure(
+            url=url,
+            attempts=0,
+            reason="not_attempted",
+            message="download was not attempted",
+        )
+    return last_failure
