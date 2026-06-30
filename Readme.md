@@ -257,3 +257,44 @@ Code added in this step:
 - `WorkerStats.skipped_after_stop_count` tracks URLs dequeued but not processed because the run expired.
 - `run_worker()` now re-checks the stop event before starting `process_url`.
 - `downloader/__init__.py` exports the scheduler helpers.
+
+## Step 10: Streaming Download To Disk
+
+Stream accepted HTML responses directly to disk and measure page-level download metrics.
+
+The downloader should not load entire pages into memory before writing them. Under high concurrency, buffering whole pages would increase memory pressure and reduce the number of active downloads the process can safely maintain.
+
+Download flow:
+
+1. Start timing immediately before the HTTP request.
+2. Reject non-2xx responses.
+3. Validate the response `Content-Type` is HTML.
+4. Create the destination directory.
+5. Stream response chunks to the destination file.
+6. Count bytes as chunks are written.
+7. Finish timing after the response stream completes.
+8. Return URL, local path, size, elapsed time, and speed.
+
+Default chunk size:
+
+```text
+download_chunk_size_bytes = 65536
+```
+
+Per-page metrics:
+
+```text
+size_kb = size_bytes / 1024
+speed_kb_per_second = size_kb / elapsed_seconds
+```
+
+If streaming fails, the partial destination file is deleted so failed downloads are not reported as completed pages.
+
+Code added in this step:
+
+- `downloader/download.py` defines `download_html_page()`.
+- `DownloadResult` reports URL, destination path, byte size, elapsed seconds, size KB, and speed KB/s.
+- `DownloaderConfig.download_chunk_size_bytes` controls stream chunk size.
+- `downloader/__init__.py` exports the download helpers.
+
+Destination path generation is intentionally handled in the next step so this step stays focused on streaming and measurement.

@@ -13,6 +13,7 @@ class DownloaderConfig:
     dns_cache_ttl_seconds: int = 300
     queue_max_size: int = 100_000
     duration_seconds: float = 60.0
+    download_chunk_size_bytes: int = 64 * 1024
     user_agent: str = "HighThroughputHtmlDownloader/0.1"
 
     @property
