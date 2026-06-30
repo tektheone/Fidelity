@@ -13,6 +13,7 @@ class WorkerStats:
     worker_id: int
     processed_count: int = 0
     error_count: int = 0
+    skipped_after_stop_count: int = 0
 
 
 async def run_worker(
@@ -31,7 +32,15 @@ async def run_worker(
             continue
 
         try:
+            if stop_event.is_set():
+                stats.skipped_after_stop_count += 1
+                continue
+
             async with limiter.acquire(url):
+                if stop_event.is_set():
+                    stats.skipped_after_stop_count += 1
+                    continue
+
                 await process_url(url)
             stats.processed_count += 1
         except Exception:

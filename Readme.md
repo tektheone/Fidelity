@@ -230,3 +230,30 @@ Code added in this step:
 - `WorkerStats` tracks per-worker processed and failed URL counts.
 - `DownloaderConfig.worker_count` defaults worker count to global concurrency.
 - `downloader/__init__.py` exports the worker helpers.
+
+## Step 9: Time-Window Shutdown Behavior
+
+Stop starting new downloads when the configured time window expires, while allowing already-started downloads to finish.
+
+The scheduler owns the run duration. It starts the worker pool, sleeps until the configured duration has elapsed, then sets a shared stop event. Workers check that event before dequeuing more work and again immediately before processing a URL.
+
+This second check matters. A worker may dequeue a URL before expiry but then wait behind the global or per-domain semaphore. If the time window expires while it is waiting, that URL must not start downloading after the deadline.
+
+Shutdown behavior:
+
+- Before expiry: workers may dequeue and start downloads.
+- At expiry: the scheduler sets the stop event.
+- After expiry: workers do not start new downloads.
+- Already-started downloads continue until their normal completion, failure, or request timeout.
+- Worker tasks return stats after active work finishes.
+
+The configured duration is therefore the cutoff for starting new work, not a hard process-kill deadline.
+
+Code added in this step:
+
+- `downloader/scheduler.py` defines `run_for_duration()`.
+- `RunStats` aggregates processed, failed, and skipped-after-stop worker counts.
+- `DownloaderConfig.duration_seconds` stores the user-configured run window.
+- `WorkerStats.skipped_after_stop_count` tracks URLs dequeued but not processed because the run expired.
+- `run_worker()` now re-checks the stop event before starting `process_url`.
+- `downloader/__init__.py` exports the scheduler helpers.
