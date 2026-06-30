@@ -11,4 +11,5 @@ class DownloaderConfig:
     read_timeout_seconds: float = 10.0
     total_request_timeout_seconds: float = 15.0
     dns_cache_ttl_seconds: int = 300
+    queue_max_size: int = 100_000
     user_agent: str = "HighThroughputHtmlDownloader/0.1"

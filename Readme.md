@@ -73,3 +73,26 @@ Code added in this step:
 - `requirements.txt` pins `aiohttp`.
 - `downloader/config.py` defines throughput-oriented defaults for concurrency, DNS caching, and timeouts.
 - `downloader/http_client.py` creates a reusable async HTTP session with connection pooling, keep-alive, DNS cache, and request timeouts.
+
+## Step 3: Queue-Based URL Frontier
+
+Use a bounded async queue as the URL frontier.
+
+The frontier is the pipeline of URLs waiting to be downloaded. Seed URLs from the 4 configured domains enter the queue first. Later, downloaded HTML pages will be parsed for links, and newly discovered page URLs will be added back to the same queue.
+
+This decision keeps workers busy without tying URL discovery to a fixed batch. As soon as a worker finishes a page, it can take another URL from the frontier while other workers continue downloading.
+
+The queue is bounded to avoid unbounded memory growth during large crawls. The initial default is:
+
+```text
+queue_max_size = 100000
+```
+
+Code added in this step:
+
+- `downloader/frontier.py` defines `UrlFrontier`, a bounded `asyncio.Queue` wrapper.
+- `DownloaderConfig.queue_max_size` controls frontier capacity.
+- `UrlFrontier.seed()` loads initial domain seed URLs.
+- `UrlFrontier.enqueue()` and `UrlFrontier.dequeue()` provide async worker-facing queue operations.
+
+URL normalization and deduplication are intentionally handled in later steps so each technical decision remains isolated.
