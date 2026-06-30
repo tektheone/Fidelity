@@ -49,3 +49,27 @@ The implementation should be evaluated primarily on:
 - accurate average speed reporting
 
 This project should favor implementation choices that improve download throughput over application form, packaging, or presentation polish.
+
+## Step 2: Async I/O Concurrency Model
+
+Use an asynchronous, event-driven downloader instead of a thread-per-request or process-per-request model.
+
+The download workload is I/O-bound. Most elapsed time is spent waiting on DNS, TCP/TLS handshakes, remote server response time, and network reads. A 4-core server should therefore keep many HTTP requests in flight concurrently instead of limiting itself to 4 active downloads.
+
+Chosen implementation stack:
+
+- Python `asyncio`
+- `aiohttp`
+- one persistent HTTP client session
+- connection pooling and keep-alive
+- async workers coordinated through shared queues and semaphores in later steps
+
+This model lets the application use a small number of OS threads while still maintaining hundreds of concurrent downloads. CPU cores remain available for lightweight HTML parsing, URL normalization, hashing, metrics, and file writes.
+
+Do not use 4 worker threads simply because the server has 4 CPU cores. That would leave the downloader idle whenever those workers are blocked on network I/O.
+
+Code added in this step:
+
+- `requirements.txt` pins `aiohttp`.
+- `downloader/config.py` defines throughput-oriented defaults for concurrency, DNS caching, and timeouts.
+- `downloader/http_client.py` creates a reusable async HTTP session with connection pooling, keep-alive, DNS cache, and request timeouts.

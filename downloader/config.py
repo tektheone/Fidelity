@@ -1,0 +1,14 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class DownloaderConfig:
+    """Runtime settings that affect downloader throughput."""
+
+    global_concurrency: int = 300
+    per_domain_concurrency: int = 75
+    connect_timeout_seconds: float = 3.0
+    read_timeout_seconds: float = 10.0
+    total_request_timeout_seconds: float = 15.0
+    dns_cache_ttl_seconds: int = 300
+    user_agent: str = "HighThroughputHtmlDownloader/0.1"
