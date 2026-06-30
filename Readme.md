@@ -491,3 +491,28 @@ Code added in this step:
 - `main.py` prints summary metrics with `format_download_summary()`.
 
 The runner is intentionally minimal. It is not a CLI product surface; it is a thin executable example for the implemented downloader.
+
+## Step 17: Runtime Verification Dependency Pin
+
+Verify the downloader can install and run in the current Python environment.
+
+The local virtual environment uses Python 3.14. The original `aiohttp==3.12.13` pin did not have a compatible wheel for this interpreter and attempted a source build that required Microsoft C++ Build Tools.
+
+The dependency pin was updated to:
+
+```text
+aiohttp==3.14.1
+```
+
+This version provides a compatible Windows CPython 3.14 wheel and installs without requiring a local C compiler.
+
+Code changed in this step:
+
+- `requirements.txt` now pins `aiohttp==3.14.1`.
+
+Verification commands:
+
+```text
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m compileall downloader main.py
+```
