@@ -322,3 +322,44 @@ Code added in this step:
 - `downloader/storage.py` defines `storage_path_for_url()`.
 - `DownloaderConfig.output_dir` defaults to `downloads`.
 - `downloader/__init__.py` exports `storage_path_for_url()`.
+
+## Step 12: Reporting Metrics
+
+Report per-page download metrics and final summary metrics from completed downloads.
+
+Every successful HTML page download should report:
+
+- URL
+- page size in KB
+- local download location
+- download speed in KB/s
+
+The final summary should report:
+
+- number of completed page downloads
+- total KB downloaded
+- average page download speed
+- aggregate throughput
+- elapsed seconds
+
+Average page speed is calculated from completed page speeds:
+
+```text
+average_speed = sum(page_speed_kb_per_second) / completed_page_count
+```
+
+Aggregate throughput is also useful for evaluating the whole run:
+
+```text
+aggregate_throughput = total_kb_downloaded / elapsed_seconds
+```
+
+If no pages are completed, average speed and aggregate throughput are reported as `0.00` instead of failing division.
+
+Code added in this step:
+
+- `downloader/reporting.py` defines `DownloadSummary`.
+- `summarize_downloads()` calculates page count, total KB, average speed, and aggregate throughput.
+- `format_download_result()` formats one page's required report fields.
+- `format_download_summary()` formats final run metrics.
+- `downloader/__init__.py` exports the reporting helpers.
