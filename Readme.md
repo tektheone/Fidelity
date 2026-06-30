@@ -469,3 +469,25 @@ Code added in this step:
 - Successful downloads are parsed for anchor links and accepted links are added back to the frontier.
 - `DownloaderRunResult.discovered_url_count` reports how many discovered links were accepted.
 - `downloader/__init__.py` exports `extract_anchor_links()`.
+
+## Step 16: Minimal Runnable Entry Point
+
+Add a small runnable entry point that demonstrates the full downloader pipeline without adding a CLI framework or UI.
+
+The entry point uses 4 seed domains, creates a `DownloaderConfig`, runs the downloader, prints one report block per downloaded page, then prints final summary metrics.
+
+This keeps the assessment focused on the downloader implementation while still making the project easy to execute:
+
+```text
+python main.py
+```
+
+Code added in this step:
+
+- `main.py` defines 4 seed URLs.
+- `main.py` configures duration, global concurrency, per-domain concurrency, and output directory.
+- `main.py` calls `run_downloader()`.
+- `main.py` prints per-page reports with `format_download_result()`.
+- `main.py` prints summary metrics with `format_download_summary()`.
+
+The runner is intentionally minimal. It is not a CLI product surface; it is a thin executable example for the implemented downloader.
