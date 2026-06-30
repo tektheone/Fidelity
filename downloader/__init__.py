@@ -1,5 +1,6 @@
 """High-throughput HTML downloader package."""
 
+from .app import DownloaderRunResult, run_downloader, run_downloader_with_session
 from .concurrency import ConcurrencyLimiter
 from .config import DownloaderConfig
 from .download import (
@@ -26,6 +27,7 @@ __all__ = [
     "DownloadFailure",
     "DownloadResult",
     "DownloadSummary",
+    "DownloaderRunResult",
     "DownloaderConfig",
     "RetryPolicy",
     "RunStats",
@@ -39,6 +41,8 @@ __all__ = [
     "is_html_content_type",
     "is_likely_html_url",
     "normalize_url",
+    "run_downloader",
+    "run_downloader_with_session",
     "run_for_duration",
     "run_worker",
     "storage_path_for_url",

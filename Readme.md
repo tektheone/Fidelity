@@ -401,3 +401,40 @@ Code added in this step:
 - `DownloaderConfig.max_retries` defaults to `0`.
 - `download_html_page_with_policy()` wraps streaming download attempts and returns either `DownloadResult` or `DownloadFailure`.
 - `downloader/__init__.py` exports failure and retry helpers.
+
+## Step 14: Throughput Tuning And Application Assembly
+
+Expose throughput-sensitive settings through `DownloaderConfig` and assemble the downloader pipeline around those values.
+
+Primary tuning knobs:
+
+- `duration_seconds`
+- `global_concurrency`
+- `per_domain_concurrency`
+- `queue_max_size`
+- `connect_timeout_seconds`
+- `read_timeout_seconds`
+- `total_request_timeout_seconds`
+- `download_chunk_size_bytes`
+- `max_retries`
+- `output_dir`
+
+The assembled pipeline is:
+
+1. Seed the URL frontier.
+2. Create global and per-domain concurrency limiters.
+3. Create the retry policy.
+4. For each processed URL, calculate its deterministic storage path.
+5. Stream the HTML page to disk.
+6. Collect successful downloads and failures separately.
+7. Run workers until the configured time window expires.
+8. Summarize completed download metrics.
+
+The application layer stays programmatic rather than adding UI or CLI surface. That keeps the assessment focused on throughput behavior and technical decisions.
+
+Code added in this step:
+
+- `downloader/app.py` defines `run_downloader()`.
+- `downloader/app.py` defines `run_downloader_with_session()` for testable orchestration.
+- `DownloaderRunResult` returns downloads, failures, worker run stats, and summary metrics.
+- `downloader/__init__.py` exports the application assembly helpers.
